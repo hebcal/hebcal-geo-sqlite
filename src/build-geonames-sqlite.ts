@@ -27,7 +27,11 @@ export type BuildGeonamesSqliteOptions = {
   ILalternate: string;
   /** Logger instance (e.g. pino). */
   logger: Logger;
-  /** Minimum population filter for PPL feature codes. */
+  /**
+   * Minimum population filter for PPL feature codes. Also the minimum
+   * population for a place to enter the `geoname_rtree` spatial index
+   * (1000 when unset).
+   */
   population?: number;
   /**
    * Fail when a `legacy_city` row names a geonameid missing from the
@@ -406,6 +410,7 @@ export async function buildGeonamesSqlite(
   );
 
   buildLegacyCityTable(logger, db, Boolean(opts.strictLegacyCities));
+  buildGeonameRtree(logger, db, opts.population || DEFAULT_RTREE_POPULATION);
 
   doSql(logger, db, 'VACUUM');
 
@@ -491,6 +496,45 @@ function buildLegacyCityTable(
     }
     logger.warn(msg);
   }
+}
+
+/**
+ * Minimum population for a place to enter `geoname_rtree` when
+ * {@link BuildGeonamesSqliteOptions.population} is unset.
+ */
+const DEFAULT_RTREE_POPULATION = 1000;
+
+/**
+ * Builds `geoname_rtree`, an R*Tree spatial index of `geoname` locations
+ * for nearest-city and bounding-box lookups. Each place is a point, so its
+ * min and max coordinates are the same value. Places below `minPopulation`
+ * never enter the index, so a query against it needn't check population.
+ * @private
+ */
+function buildGeonameRtree(
+  logger: Logger,
+  db: DatabaseSync,
+  minPopulation: number,
+): void {
+  doSql(
+    logger,
+    db,
+    'DROP TABLE IF EXISTS geoname_rtree',
+    `CREATE VIRTUAL TABLE geoname_rtree USING rtree(
+      geonameid,
+      minLat, maxLat,
+      minLon, maxLon
+    )`,
+  );
+  const sql = `INSERT INTO geoname_rtree (geonameid, minLat, maxLat, minLon, maxLon)
+    SELECT geonameid, latitude, latitude, longitude, longitude
+    FROM geoname
+    WHERE population >= ?`;
+  logger.info(sql);
+  const info = db.prepare(sql).run(minPopulation);
+  logger.info(
+    `geoname_rtree: ${info.changes} rows with population >= ${minPopulation}`,
+  );
 }
 
 function doSql(logger: Logger, db: DatabaseSync, ...sqls: string[]): void {

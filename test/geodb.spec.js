@@ -461,6 +461,45 @@ test('legacy_city table', () => {
   }
 });
 
+test('geoname_rtree indexes places with population >= 1000 by default', () => {
+  const gdb = db.geonamesDb;
+  const expected = gdb.prepare(
+    'SELECT geonameid FROM geoname WHERE population >= 1000 ORDER BY geonameid').all()
+    .map(r => r.geonameid);
+  const actual = gdb.prepare(
+    'SELECT geonameid FROM geoname_rtree ORDER BY geonameid').all()
+    .map(r => r.geonameid);
+  assert.ok(actual.length > 0);
+  assert.deepStrictEqual(actual, expected);
+  // Tel Aviv is a point inside a small box around it
+  const ids = gdb.prepare(`SELECT geonameid FROM geoname_rtree
+    WHERE minLat >= 32.0 AND maxLat <= 32.2 AND minLon >= 34.7 AND maxLon <= 34.9`)
+    .all().map(r => r.geonameid);
+  assert.ok(ids.includes(293397), JSON.stringify(ids));
+  // rtree stores 32-bit floats, rounding min down and max up, so the
+  // point becomes a tiny box that still contains the exact coordinates
+  const row = gdb.prepare('SELECT * FROM geoname_rtree WHERE geonameid = ?').get(293397);
+  const g = gdb.prepare('SELECT latitude, longitude FROM geoname WHERE geonameid = ?').get(293397);
+  assert.ok(row.minLat <= g.latitude && g.latitude <= row.maxLat);
+  assert.ok(row.minLon <= g.longitude && g.longitude <= row.maxLon);
+  assert.ok(row.maxLat - row.minLat < 1e-5);
+  assert.ok(row.maxLon - row.minLon < 1e-5);
+});
+
+test('geoname_rtree uses the population option', async () => {
+  const dbFilename = path.join(path.dirname(testDbPath), 'rtree-geonames.sqlite3');
+  const population = 500000;
+  await buildGeonamesSqlite({...buildOpts, dbFilename, population});
+  const gdb = new DatabaseSync(dbFilename, {readOnly: true});
+  const n = sql => gdb.prepare(sql).get().n;
+  const rtreeCount = n('SELECT count(*) AS n FROM geoname_rtree');
+  assert.ok(rtreeCount > 0);
+  assert.strictEqual(rtreeCount,
+    n(`SELECT count(*) AS n FROM geoname WHERE population >= ${population}`));
+  assert.ok(rtreeCount < n('SELECT count(*) AS n FROM geoname WHERE population >= 1000'));
+  gdb.close();
+});
+
 test('strictLegacyCities fails on a geonameid missing from geoname', async () => {
   // the test fixture has a few dozen cities, so most legacy ids are missing
   const dbFilename = path.join(path.dirname(testDbPath), 'strict-geonames.sqlite3');
@@ -491,6 +530,7 @@ test('scratch tables are dropped and only used columns are kept', () => {
   const tables = db.geonamesDb
     .prepare(`SELECT name FROM sqlite_schema
       WHERE type = 'table' AND name NOT LIKE 'geoname_fulltext_%'
+      AND name NOT LIKE 'geoname_rtree_%'
       ORDER BY name`)
     .all()
     .map(r => r.name);
@@ -499,6 +539,7 @@ test('scratch tables are dropped and only used columns are kept', () => {
     'country',
     'geoname',
     'geoname_fulltext',
+    'geoname_rtree',
     'legacy_city',
   ]);
   const columns = table =>

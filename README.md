@@ -29,7 +29,7 @@ Behavior can be tuned with environment variables:
 | Variable     | Default       | Description |
 | ------------ | ------------- | ----------- |
 | `CITIES`     | `cities1000`  | GeoNames export to download and use as the source of places: `cities500`, `cities1000`, `cities5000`, or `cities15000`. A lower number includes smaller places and produces a larger database. |
-| `POPULATION` | `0`           | Minimum population for a place to be included (e.g. `POPULATION=750`). `0` applies no extra filter beyond what `CITIES` already provides. |
+| `POPULATION` | `0`           | Minimum population for a place to be included (e.g. `POPULATION=750`). `0` applies no extra filter beyond what `CITIES` already provides. Also the minimum population for the `geoname_rtree` spatial index, where `0` means 1000. |
 
 For example:
 
@@ -48,6 +48,35 @@ Builds small databases using only fixture data bundled in the package (the ~60
 "classic" Hebcal cities, `cities-patch.txt`, and minimal country/admin1 data),
 so there are no external network dependencies. Ideal for unit tests and CI.
 The `POPULATION` environment variable is honored here too; `CITIES` is not used.
+
+## Database tables
+
+`geonames.sqlite3` includes these tables:
+
+| Table              | Contents |
+| ------------------ | -------- |
+| `country`          | ISO country code, country name, continent |
+| `admin1`           | first-level administrative divisions (states, provinces) |
+| `geoname`          | cities and towns: name, coordinates, country, admin1, population, elevation, timezone |
+| `geoname_fulltext` | FTS5 index of place names (including English and Hebrew alternate names for Israel) used by `autoComplete` |
+| `legacy_city`      | maps the `city=` names of old Hebcal URLs to geonameids |
+| `geoname_rtree`    | [R*Tree](https://www.sqlite.org/rtree.html) spatial index of `geoname` locations |
+
+`geoname_rtree` holds one point (min and max are the same value) per place
+whose population is at least the `POPULATION` / `--population` minimum, or
+1000 when that is unset. Smaller places never enter the index, so queries
+needn't check population. R*Tree stores coordinates as 32-bit floats, rounding
+each min down and max up, so a point's box may be a fraction of a meter wide
+but always contains its exact coordinates. Join on `geonameid` to get the rest of the row, e.g.
+to find places within a bounding box:
+
+```sql
+SELECT g.geonameid, g.name, g.latitude, g.longitude
+FROM geoname_rtree r
+JOIN geoname g ON g.geonameid = r.geonameid
+WHERE r.minLat >= 31.5 AND r.maxLat <= 32.5
+  AND r.minLon >= 34.5 AND r.maxLon <= 35.5;
+```
 
 ## Synopsis
 ```js
