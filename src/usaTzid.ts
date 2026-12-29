@@ -1,5 +1,5 @@
-// Zip-Codes.com TimeZone IDs
-const ZIPCODES_TZ_MAP: Record<number, string> = {
+/** Maps Zip-Codes.com TimeZone IDs to Olson tzids */
+export const ZIPCODES_TZ_MAP: Readonly<Record<number, string>> = {
   0: 'UTC',
   4: 'America/Puerto_Rico', // Atlantic (GMT -04:00)
   5: 'America/New_York', //    Eastern  (GMT -05:00)
