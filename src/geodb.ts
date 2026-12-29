@@ -6,6 +6,7 @@ import {Location} from '@hebcal/core';
 import {transliterate} from 'transliteration';
 import type {Logger} from 'pino';
 import {munge} from './munge.js';
+import {getUsaTzid} from './usaTzid.js';
 import {version} from './pkgVersion.js';
 
 export type AutoComplete = {
@@ -431,7 +432,7 @@ export class GeoDb {
   private makeZipLocation(result: ZipRow): Location {
     const zip = result.ZipCode;
     const tz = result.TimeZone;
-    const tzid = Location.getUsaTzid(result.State, +tz, result.DayLightSaving);
+    const tzid = getUsaTzid(result.State, +tz, result.DayLightSaving);
     const cityDescr = `${result.CityMixedCase}, ${result.State} ${zip}`;
     const elevation = result?.Elevation > 0 ? result.Elevation : 0;
     const location = new Location(
@@ -581,11 +582,7 @@ export class GeoDb {
       cc: 'US',
       latitude: res.Latitude,
       longitude: res.Longitude,
-      timezone: Location.getUsaTzid(
-        res.State,
-        +res.TimeZone,
-        res.DayLightSaving,
-      ),
+      timezone: getUsaTzid(res.State, +res.TimeZone, res.DayLightSaving),
       population: res.Population,
       geo: 'zip',
     };
