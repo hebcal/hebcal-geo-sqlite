@@ -1,6 +1,6 @@
 {
   "name": "@hebcal/geo-sqlite",
-  "version": "7.2.1",
+  "version": "8.0.0",
   "author": "Michael J. Radwin (https://github.com/mjradwin)",
   "keywords": [
     "hebcal"
@@ -38,8 +38,8 @@
     "zips-dummy.sql"
   ],
   "dependencies": {
-    "@hebcal/core": "^6.17.3",
-    "@hebcal/hdate": "^0.23.3",
+    "@hebcal/core": "^7.0.0",
+    "@hebcal/hdate": "^0.24.0",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
     "quick-lru": "^8.0.0",

@@ -90,11 +90,13 @@ test('geoname', () => {
   assert.strictEqual(loc.getShortName(), 'Little Rock');
   assert.strictEqual(loc.getName(), 'Little Rock, Arkansas, USA');
   const expected = {
-    locationName: 'Little Rock, Arkansas, USA',
+    name: 'Little Rock, Arkansas, USA',
     latitude: 34.74648,
     longitude: -92.28959,
     elevation: 105,
-    timeZoneId: 'America/Chicago',
+    timeZone: 'America/Chicago',
+    horizonElevationAtSunrise: 0,
+    horizonElevationAtSunset: 0,
     il: false,
     cc: 'US',
     geoid: 4119403,
@@ -122,11 +124,13 @@ test('zip', () => {
   assert.strictEqual(loc.getShortName(), 'Providence');
   assert.strictEqual(loc.getName(), 'Providence, RI 02912');
   const expected = {
-    locationName: 'Providence, RI 02912',
+    name: 'Providence, RI 02912',
     latitude: 41.826254,
     longitude: -71.402502,
     elevation: 118,
-    timeZoneId: 'America/New_York',
+    timeZone: 'America/New_York',
+    horizonElevationAtSunrise: 0,
+    horizonElevationAtSunset: 0,
     il: false,
     cc: 'US',
     geoid: '02912',
@@ -605,11 +609,13 @@ test('Chandler Arizona', () => {
   const loc = db.lookupZip('85226');
   const plainObj = { ...loc};
   const expected = {
-    locationName: 'Chandler, AZ 85226',
+    name: 'Chandler, AZ 85226',
     latitude: 33.266332,
     longitude: -111.943009,
     elevation: 1157,
-    timeZoneId: 'America/Phoenix',
+    timeZone: 'America/Phoenix',
+    horizonElevationAtSunrise: 0,
+    horizonElevationAtSunset: 0,
     il: false,
     cc: 'US',
     geoid: '85226',
