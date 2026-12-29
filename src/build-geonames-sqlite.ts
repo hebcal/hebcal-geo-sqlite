@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import events from 'node:events';
 import fs from 'node:fs';
 import readline from 'node:readline';
-import {Locale} from '@hebcal/core';
+import {Locale} from '@hebcal/hdate';
 import type {Logger} from 'pino';
 import city2geonameid from './city2geonameid.json.js';
 import {munge} from './munge.js';
